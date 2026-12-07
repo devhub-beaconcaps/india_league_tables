@@ -551,9 +551,9 @@ const DebtSnapshotReport: React.FC<DebtSnapshotReportProps> = ({ data = defaultD
   const PAGE_HEIGHT = 1622;
   const PAGE_MAX_WIDTH = '1152px';
 
-  const previousDateFullName = 'September';
-  const currentDateFullName = 'October';
-  const firstPageDisplayDate = 'October 2026';
+  const previousDateFullName = 'October';
+  const currentDateFullName = 'November';
+  const firstPageDisplayDate = 'November 2026';
 
 
   const measurementRef = useRef<HTMLDivElement>(null);
@@ -721,13 +721,12 @@ const DebtSnapshotReport: React.FC<DebtSnapshotReportProps> = ({ data = defaultD
       id: 'key-takeaways',
       type: 'bulletPoints',
       data: [
-        "Debt-market activity in October 2026 stood at ₹79,944 crore across 353 ISINs and 209 issuers, with issue value rising 7.29% YoY, while issuers and ISINs declined.",
-        "Reliance Industries was the largest issuer at ₹13,000 crore, followed by Sun Pharmaceutical Industries at ₹7,816 crore and SIDBI at ₹5,176 crore.",
-        "Others and NBFCs contributed the largest issuance values at ₹25,327 crore and ₹23,787 crore, respectively.",
-        "AAA-rated securities accounted for 62.84% of rated issuance, while A & Below accounted for 30.38%, showing strong concentration in high-rated issuers alongside meaningful higher-yield issuance.",
-        "Coupon rates varied significantly across issuers, reflecting differences in credit quality, sector and funding requirements, with several securities carrying market-linked coupons.",
-        "The RBI raised the repo rate by 25 bps to 5.50% in October 2026 and shifted its stance to calibrated tightening, which could keep borrowing costs elevated and influence corporate bond yields.",
-        "Higher crude prices, inflation risks and geopolitical uncertainty could add pressure to yields and borrowing costs, influencing debt-market activity in the coming months."
+        "Debt-market activity remained strong in September 2026, with 660 ISINs issued by 364 issuers, amounting to a total issue size of ₹1,50,366 crore. The average issue size stood at ₹413.09 crore.",
+        "Total issue value increased 69.14% YoY, while the number of issuers rose 16.67% and ISINs increased 20.66%, indicating broad-based growth in both issuance value and market participation.",
+        "Issuance remained concentrated among large borrowers, with Reliance Industries Limited, REC Limited and Small Industries Development Bank of India emerging as the top three issuers by issue size at ₹12,000 crore, ₹7,500 crore and ₹5,889 crore, respectively.",
+        "NBFCs recorded the highest issuance value at ₹58,995 crore, followed by Others at ₹55,627 crore, highlighting their significant contribution to overall debt-market activity. Diversified issuers contributed ₹16,256 crore, while Housing Finance Companies (HFCs) and Airport & Airport Services (A&AS) recorded ₹7,560 crore and ₹6,000 crore, respectively.",
+        "Among credit ratings, A & Below securities accounted for 74.69% of the total rated issue size, followed by AAA at 12.35% and AA+ at 10.30%, indicating a significant concentration of issuance in the lower-rated segment.",
+        "Overall, September 2026 witnessed a 69.14% YoY increase in issue value, accompanied by growth in both issuer participation and the number of ISINs, pointing to continued expansion in India’s debt-market activity"
       ],
     });
 
@@ -1754,7 +1753,7 @@ const DebtSnapshotReport: React.FC<DebtSnapshotReportProps> = ({ data = defaultD
                 style={{
                   position: 'absolute',
                   bottom: '59%',
-                  left: '25%',
+                  left: '29%',
                   transform: 'translateX(-50%)',
                   color: '#ffffff',
                   fontSize: '3.5rem',
