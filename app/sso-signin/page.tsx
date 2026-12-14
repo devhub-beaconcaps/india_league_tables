@@ -3,14 +3,13 @@
 
 import { useSignIn } from "@clerk/nextjs/legacy";
 import { useAuth, useClerk } from "@clerk/nextjs";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 
 export default function SSOSignInPage() {
   const { isLoaded, signIn, setActive } = useSignIn();
   const { isSignedIn } = useAuth();
   const { signOut } = useClerk();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const [error, setError] = useState("");
@@ -22,12 +21,10 @@ export default function SSOSignInPage() {
 
     const completeSignIn = async () => {
       try {
-        // 🔑 Step 1: Clear any existing Clerk session first
         if (isSignedIn) {
-          await signOut(); // signs out of all sessions on this client
+          await signOut();
         }
 
-        // 🔑 Step 2: Now consume the ticket
         const result = await signIn.create({
           strategy: "ticket",
           ticket: token,
@@ -35,7 +32,11 @@ export default function SSOSignInPage() {
 
         if (result.status === "complete") {
           await setActive({ session: result.createdSessionId });
-          router.push("/dashboard");
+
+          // 🔑 HARD navigation — NOT router.push()
+          // Forces Clerk client to boot fresh from the new cookie
+          window.location.replace("/dashboard");
+          return;
         } else {
           setError("Sign-in was not completed. Please try again.");
         }
@@ -46,7 +47,7 @@ export default function SSOSignInPage() {
     };
 
     completeSignIn();
-  }, [isLoaded, token, isSignedIn, signOut, signIn, setActive, router]);
+  }, [isLoaded, token, isSignedIn, signOut, signIn, setActive]);
 
   return (
     <div className="min-h-screen flex items-center justify-center">
@@ -54,7 +55,12 @@ export default function SSOSignInPage() {
         {error ? (
           <p className="text-red-500">{error}</p>
         ) : (
-          <p>Signing you in, please wait...</p>
+          <>
+            <div className="w-8 h-8 border-2 border-[#7C3AED] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Signing you in...
+            </p>
+          </>
         )}
       </div>
     </div>
