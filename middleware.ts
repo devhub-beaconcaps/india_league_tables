@@ -6,6 +6,8 @@ const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)",
   "/forgot-password(.*)",
   "/sso-callback(.*)",
+  "/sso-signin(.*)",        // <-- Add this
+  "/api/auth/sso(.*)",      // <-- Add this
   "/",
 ]);
 
