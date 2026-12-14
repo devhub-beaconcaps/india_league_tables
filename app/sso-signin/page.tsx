@@ -2,21 +2,32 @@
 "use client";
 
 import { useSignIn } from "@clerk/nextjs/legacy";
+import { useAuth, useClerk } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
 export default function SSOSignInPage() {
   const { isLoaded, signIn, setActive } = useSignIn();
+  const { isSignedIn } = useAuth();
+  const { signOut } = useClerk();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const [error, setError] = useState("");
+  const hasStarted = useRef(false);
 
   useEffect(() => {
-    if (!isLoaded || !token) return;
+    if (!isLoaded || !token || hasStarted.current) return;
+    hasStarted.current = true;
 
     const completeSignIn = async () => {
       try {
+        // 🔑 Step 1: Clear any existing Clerk session first
+        if (isSignedIn) {
+          await signOut(); // signs out of all sessions on this client
+        }
+
+        // 🔑 Step 2: Now consume the ticket
         const result = await signIn.create({
           strategy: "ticket",
           ticket: token,
@@ -24,7 +35,7 @@ export default function SSOSignInPage() {
 
         if (result.status === "complete") {
           await setActive({ session: result.createdSessionId });
-          router.push("/dashboard"); // Redirect to your protected dashboard
+          router.push("/dashboard");
         } else {
           setError("Sign-in was not completed. Please try again.");
         }
@@ -35,7 +46,7 @@ export default function SSOSignInPage() {
     };
 
     completeSignIn();
-  }, [isLoaded, token, signIn, setActive, router]);
+  }, [isLoaded, token, isSignedIn, signOut, signIn, setActive, router]);
 
   return (
     <div className="min-h-screen flex items-center justify-center">
