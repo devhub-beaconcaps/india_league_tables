@@ -6,18 +6,12 @@ import { adminAuth } from "@/lib/firebase-admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Only these origins are allowed to call this endpoint
 const ALLOWED_ORIGINS = [
   "https://debtcircle.in",
   "https://www.debtcircle.in",
-  // add your localhost for dev if you want to test locally:
-  // "http://localhost:3000",
 ];
 
 function corsHeaders(origin: string | null) {
-  // Reflect the origin only if it's in the allow-list.
-  // If not allowed, still return a valid header for the first allowed origin
-  // (browser will reject the response itself if origin doesn't match).
   const allowed =
     origin && ALLOWED_ORIGINS.includes(origin)
       ? origin
@@ -32,7 +26,6 @@ function corsHeaders(origin: string | null) {
   };
 }
 
-// 1) Handle the preflight request
 export async function OPTIONS(req: NextRequest) {
   return new NextResponse(null, {
     status: 204,
@@ -40,56 +33,110 @@ export async function OPTIONS(req: NextRequest) {
   });
 }
 
-// 2) Handle the actual POST
 export async function POST(req: NextRequest) {
   const headers = corsHeaders(req.headers.get("origin"));
 
+  // ---- Step 1: parse body ----
+  let token: string | undefined;
   try {
-    const { token } = await req.json();
+    const body = await req.json();
+    token = body?.token;
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON body" },
+      { status: 400, headers }
+    );
+  }
 
-    if (!token) {
-      return NextResponse.json(
-        { error: "Token is required" },
-        { status: 400, headers }
-      );
+  if (!token) {
+    return NextResponse.json(
+      { error: "Token is required" },
+      { status: 400, headers }
+    );
+  }
+
+  // ---- Step 2: verify Firebase token ----
+  let email: string | undefined;
+  try {
+    const decoded = await adminAuth.verifyIdToken(token);
+    email = decoded.email;
+  } catch (err) {
+    console.error("[SSO] Firebase verifyIdToken failed:", err);
+    return NextResponse.json(
+      { error: "Invalid or expired Firebase token" },
+      { status: 401, headers }
+    );
+  }
+
+  if (!email) {
+    return NextResponse.json(
+      { error: "Firebase token has no email" },
+      { status: 400, headers }
+    );
+  }
+
+  // ---- Step 3: find or create Clerk user ----
+  const client = await clerkClient();
+  let clerkUser;
+
+  try {
+    const list = await client.users.getUserList({ emailAddress: [email] });
+    if (list.data.length > 0) {
+      clerkUser = list.data[0];
     }
+  } catch (err) {
+    // Not fatal — fall through to createUser
+    console.error("[SSO] getUserList failed:", err);
+  }
 
-    // const adminAuth = getAdminAuth();
-    const decodedToken = await adminAuth.verifyIdToken(token);
-    const { email } = decodedToken;
-
-    if (!email) {
-      return NextResponse.json(
-        { error: "Firebase token does not contain an email address" },
-        { status: 400, headers }
-      );
-    }
-
-    const client = await clerkClient();
-    const userList = await client.users.getUserList({
-      emailAddress: [email],
-    });
-
-    let clerkUser;
-    if (userList.data.length > 0) {
-      clerkUser = userList.data[0];
-    } else {
+  if (!clerkUser) {
+    try {
       clerkUser = await client.users.createUser({
         emailAddress: [email],
+        skipPasswordRequirement: true, // 🔑 required if Clerk has a password policy
       });
-    }
+    } catch (err: any) {
+      console.error("[SSO] createUser failed:", err);
 
+      // Race condition: user was created between getUserList and createUser
+      if (err?.errors?.[0]?.code === "form_identifier_exists") {
+        try {
+          const retry = await client.users.getUserList({
+            emailAddress: [email],
+          });
+          if (retry.data.length > 0) {
+            clerkUser = retry.data[0];
+          }
+        } catch (retryErr) {
+          console.error("[SSO] retry getUserList failed:", retryErr);
+        }
+      }
+
+      if (!clerkUser) {
+        return NextResponse.json(
+          {
+            error: "Could not create Clerk user",
+            details: err?.errors?.[0]?.message || err?.message || "Unknown",
+          },
+          { status: 500, headers }
+        );
+      }
+    }
+  }
+
+  // ---- Step 4: create sign-in token ----
+  try {
     const signInToken = await client.signInTokens.createSignInToken({
       userId: clerkUser.id,
       expiresInSeconds: 60 * 5,
     });
 
     return NextResponse.json({ token: signInToken.token }, { headers });
-  } catch (error) {
-    console.error("SSO API error:", error);
+  } catch (err) {
+    console.error("[SSO] createSignInToken failed:", err);
     return NextResponse.json(
-      { error: "Authentication failed. Invalid or expired Firebase token." },
-      { status: 401, headers }
+      { error: "Failed to create sign-in token" },
+      { status: 500, headers }
     );
   }
 }
